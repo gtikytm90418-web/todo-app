@@ -4,6 +4,7 @@ export interface Todo {
   id: number
   title: string
   done: boolean
+  priority: number
   created_at: string
 }
 
@@ -13,17 +14,17 @@ export async function fetchTodos(): Promise<Todo[]> {
   return res.json()
 }
 
-export async function createTodo(title: string): Promise<Todo> {
+export async function createTodo(title: string, priority: number): Promise<Todo> {
   const res = await fetch(`${BASE}/todos`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ title }),
+    body: JSON.stringify({ title, priority }),
   })
   if (!res.ok) throw new Error('作成失敗')
   return res.json()
 }
 
-export async function updateTodo(id: number, data: { title?: string; done?: boolean }): Promise<Todo> {
+export async function updateTodo(id: number, data: { title?: string; done?: boolean; priority?: number }): Promise<Todo> {
   const res = await fetch(`${BASE}/todos/${id}`, {
     method: 'PUT',
     headers: { 'Content-Type': 'application/json' },

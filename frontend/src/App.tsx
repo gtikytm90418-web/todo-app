@@ -7,6 +7,7 @@ type Filter = 'all' | 'active' | 'done'
 export default function App() {
   const [todos, setTodos] = useState<Todo[]>([])
   const [input, setInput] = useState('')
+  const [priority, setPriority] = useState(2)
   const [filter, setFilter] = useState<Filter>('all')
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
@@ -35,7 +36,7 @@ export default function App() {
     const title = input.trim()
     if (!title) return
     try {
-      const todo = await createTodo(title)
+      const todo = await createTodo(title, priority)
       setTodos(prev => [todo, ...prev])
       setInput('')
       inputRef.current?.focus()
@@ -131,6 +132,15 @@ export default function App() {
               onKeyDown={e => e.key === 'Enter' && handleAdd()}
               placeholder="新しいタスクを入力…"
             />
+            <select
+              className="priority-select"
+  value={priority}
+              onChange={e => setPriority(Number(e.target.value))}
+            >
+              <option value={3}>🔴 高</option>
+              <option value={2}>🟡 中</option>
+              <option value={1}>🟢 低</option>
+            </select>
             <button className="add-btn" onClick={handleAdd} disabled={!input.trim()}>
               <span>追加</span>
               <span className="add-icon">＋</span>
@@ -200,12 +210,16 @@ export default function App() {
                       onBlur={() => handleEditSave(todo.id)}
                     />
                   ) : (
+                    <>
+                    <span className="priority-badge">
+                      {todo.priority === 3 ? '🔴' : todo.priority === 2 ? '🟡' : '🟢'}
+                    </span>
                     <span
                       className="todo-title"
                       onDoubleClick={() => !todo.done && handleEdit(todo)}
                     >
                       {todo.title}
-                    </span>
+                    </span></>
                   )}
                   <span className="todo-date">
                     {new Date(todo.created_at).toLocaleDateString('ja-JP', { month: 'short', day: 'numeric' })}

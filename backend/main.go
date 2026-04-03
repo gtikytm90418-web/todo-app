@@ -16,6 +16,7 @@ type Todo struct {
 	ID        int       `json:"id"`
 	Title     string    `json:"title"`
 	Done      bool      `json:"done"`
+	Priority  int       `json:"priority"`
 	CreatedAt time.Time `json:"created_at"`
 }
 
@@ -33,6 +34,7 @@ func initDB() {
 			id INTEGER PRIMARY KEY AUTOINCREMENT,
 			title TEXT NOT NULL,
 			done BOOLEAN DEFAULT FALSE,
+			priority INTEGER DEFAULT 2,
 			created_at DATETIME DEFAULT CURRENT_TIMESTAMP
 		)
 	`)
@@ -42,7 +44,7 @@ func initDB() {
 }
 
 func getTodos(c *gin.Context) {
-	rows, err := db.Query("SELECT id, title, done, created_at FROM todos ORDER BY created_at DESC")
+	rows, err := db.Query("SELECT id, title, done, priority, created_at FROM todos ORDER BY created_at DESC")
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
@@ -52,7 +54,7 @@ func getTodos(c *gin.Context) {
 	var todos []Todo
 	for rows.Next() {
 		var t Todo
-		if err := rows.Scan(&t.ID, &t.Title, &t.Done, &t.CreatedAt); err != nil {
+		if err := rows.Scan(&t.ID, &t.Title, &t.Done, &t.Priority, &t.CreatedAt); err != nil {
 			c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 			return
 		}
@@ -66,14 +68,15 @@ func getTodos(c *gin.Context) {
 
 func createTodo(c *gin.Context) {
 	var input struct {
-		Title string `json:"title" binding:"required"`
+		Title    string `json:"title" binding:"required"`
+		Priority int    `json:"priority"`
 	}
 	if err := c.ShouldBindJSON(&input); err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "タイトルは必須です"})
 		return
 	}
 
-	result, err := db.Exec("INSERT INTO todos (title) VALUES (?)", input.Title)
+	result, err := db.Exec("INSERT INTO todos (title, priority) VALUES (?, ?)", input.Title, input.Priority)
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
@@ -81,8 +84,8 @@ func createTodo(c *gin.Context) {
 
 	id, _ := result.LastInsertId()
 	var t Todo
-	db.QueryRow("SELECT id, title, done, created_at FROM todos WHERE id = ?", id).
-		Scan(&t.ID, &t.Title, &t.Done, &t.CreatedAt)
+	db.QueryRow("SELECT id, title, done, priority, created_at FROM todos WHERE id = ?", id).
+		Scan(&t.ID, &t.Title, &t.Done, &t.Priority, &t.CreatedAt)
 
 	c.JSON(http.StatusCreated, t)
 }
@@ -95,8 +98,9 @@ func updateTodo(c *gin.Context) {
 	}
 
 	var input struct {
-		Title *string `json:"title"`
-		Done  *bool   `json:"done"`
+		Title    *string `json:"title"`
+		Done     *bool   `json:"done"`
+		Priority *int    `json:"priority"`
 	}
 	if err := c.ShouldBindJSON(&input); err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
@@ -107,12 +111,15 @@ func updateTodo(c *gin.Context) {
 		db.Exec("UPDATE todos SET title = ? WHERE id = ?", *input.Title, id)
 	}
 	if input.Done != nil {
-		db.Exec("UPDATE todos SET done = ? WHERE id = ?", *input.Done, id)
+		db.Exec("UPDATE todos SET Done = ? WHERE id = ?", *input.Done, id)
+	}
+	if input.Priority != nil {
+		db.Exec("UPDATE todos SET priority = ? WHERE id = ?", *input.Priority, id)
 	}
 
 	var t Todo
-	err = db.QueryRow("SELECT id, title, done, created_at FROM todos WHERE id = ?", id).
-		Scan(&t.ID, &t.Title, &t.Done, &t.CreatedAt)
+	err = db.QueryRow("SELECT id, title, done, priority, created_at FROM todos WHERE id = ?", id).
+		Scan(&t.ID, &t.Title, &t.Done, &t.Priority, &t.CreatedAt)
 	if err != nil {
 		c.JSON(http.StatusNotFound, gin.H{"error": "Todoが見つかりません"})
 		return

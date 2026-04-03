@@ -468,3 +468,23 @@
     display: none;
   }
 }
+.priority-select {
+  background: var(--surface);
+  border: none;
+  border-left: 1px solid var(--border);
+  color: var(--text);
+  padding: 14px 12px;
+  font-family: var(--font-body);
+  font-size: 14px;
+  cursor: pointer;
+  outline: none;
+}
+
+.priority-select:focus {
+  border-left-color: var(--accent);
+}
+
+.priority-badge {
+  font-size: 14px;
+  flex-shrink: 0;
+}
